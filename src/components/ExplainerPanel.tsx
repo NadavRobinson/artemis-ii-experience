@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bot, SendHorizonal, Sparkles } from "lucide-react";
+import { Bot, Eye, Flag, SendHorizonal, Sparkles, Users } from "lucide-react";
 import { requestMissionExplanation } from "../lib/ai";
 import { buildPhaseRecap, type ExplainerMessage } from "../lib/explainer";
 import type { MissionPhase, OfficialUpdate } from "../types/mission";
@@ -12,12 +12,6 @@ interface ExplainerPanelProps {
   latestUpdate?: OfficialUpdate;
   recentUpdates: OfficialUpdate[];
 }
-
-const SUGGESTIONS = [
-  "What just happened?",
-  "Why does this phase matter?",
-  "What can the crew probably see?",
-];
 
 export function ExplainerPanel({
   currentPhase,
@@ -40,11 +34,50 @@ export function ExplainerPanel({
     () => (focusedPhase.id === currentPhase.id ? currentPhase : focusedPhase),
     [currentPhase, focusedPhase],
   );
+  const quickActions = useMemo(
+    () => [
+      {
+        id: "recap",
+        icon: Sparkles,
+        title: "What Changed",
+        description: "Fast recap of the live moment",
+        prompt: `What just changed in ${currentPhase.title}?`,
+        className:
+          "border-cyan-300/20 bg-cyan-300/[0.08] text-cyan-50 hover:bg-cyan-300/[0.14]",
+      },
+      {
+        id: "meaning",
+        icon: Flag,
+        title: "Why It Matters",
+        description: "Why this phase matters to the mission",
+        prompt: `Why does ${phaseContext.title} matter?`,
+        className: "border-white/10 bg-white/[0.05] text-slate-100 hover:bg-white/[0.1]",
+      },
+      {
+        id: "crew",
+        icon: Users,
+        title: "Crew Focus",
+        description: "What the astronauts are likely doing",
+        prompt: "What is the crew likely doing right now?",
+        className: "border-white/10 bg-white/[0.05] text-slate-100 hover:bg-white/[0.1]",
+      },
+      {
+        id: "window",
+        icon: Eye,
+        title: "Window View",
+        description: "What they may be seeing right now",
+        prompt: "What can the crew probably see out the window right now?",
+        className: "border-white/10 bg-white/[0.05] text-slate-100 hover:bg-white/[0.1]",
+      },
+    ],
+    [currentPhase.title, phaseContext.title],
+  );
 
   useEffect(() => {
     setMessages((current) => {
-      const last = current[current.length - 1];
-      if (last?.id === `phase-${currentPhase.id}`) {
+      const missionUpdateId = `phase-${currentPhase.id}-${latestUpdate?.publishedAt ?? "none"}`;
+
+      if (current.some((message) => message.id === missionUpdateId)) {
         return current;
       }
 
@@ -53,7 +86,7 @@ export function ExplainerPanel({
       return [
         ...current,
         {
-          id: `phase-${currentPhase.id}`,
+          id: missionUpdateId,
           role: "assistant",
           content: `Mission update: ${buildPhaseRecap(currentPhase)}${updateLine}`,
         },
@@ -129,38 +162,55 @@ export function ExplainerPanel({
         description="Short, plain-language answers grounded in the active mission phase and recent NASA updates."
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {SUGGESTIONS.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            onClick={() => {
-              void pushExchange(suggestion);
-            }}
-            disabled={isLoading}
-            className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-100 transition hover:bg-white/10"
-          >
-            {suggestion}
-          </button>
-        ))}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        {quickActions.map((action) => {
+          const Icon = action.icon;
+
+          return (
+            <button
+              key={action.id}
+              type="button"
+              onClick={() => {
+                void pushExchange(action.prompt);
+              }}
+              disabled={isLoading}
+              className={`rounded-[20px] border px-4 py-3 text-left transition ${action.className}`}
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 rounded-full border border-white/10 bg-slate-950/40 p-2">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="block">
+                  <span className="block text-sm font-semibold">{action.title}</span>
+                  <span className="mt-1 block text-xs text-slate-300">{action.description}</span>
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       <button
         type="button"
         onClick={() => {
-          void pushExchange("What just happened?");
+          void pushExchange("Explain this phase like I'm new to spaceflight.");
         }}
         disabled={isLoading}
         className="mb-4 inline-flex items-center gap-2 self-start rounded-full bg-gradient-to-r from-cyan-300 to-violet-300 px-4 py-2 text-sm font-semibold text-slate-950"
       >
         <Sparkles className="h-4 w-4" />
-        What just happened?
+        Explain It Simply
       </button>
 
       <div className="glass-panel flex-1 overflow-hidden rounded-[24px] border-white/[0.08] bg-slate-950/50 p-4">
-        <div className="mb-3 flex items-center gap-2 text-sm text-slate-300">
-          <Bot className="h-4 w-4 text-cyan-200" />
-          Explaining from the {phaseContext.title} phase context
+        <div className="mb-3 flex items-center justify-between gap-3 text-sm text-slate-300">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-cyan-200" />
+            Explaining from the {phaseContext.title} phase context
+          </div>
+          <div className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300">
+            Live phase: {currentPhase.title}
+          </div>
         </div>
 
         <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
@@ -172,7 +222,7 @@ export function ExplainerPanel({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-6 ${
                   message.role === "assistant"
                     ? "border border-cyan-300/[0.12] bg-cyan-300/[0.08] text-slate-100"
                     : "ml-auto border border-white/10 bg-white/[0.08] text-white"
