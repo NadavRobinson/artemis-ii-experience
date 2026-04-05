@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env
+*.log
+*.pid
+*.tsbuildinfo
+last-public-url.txt
+tailwind.config.js
+tailwind.config.d.ts
+vite.config.js
+vite.config.d.ts

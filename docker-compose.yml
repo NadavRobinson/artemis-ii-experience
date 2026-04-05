@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      NODE_ENV: production
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3-32b}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+    restart: unless-stopped
