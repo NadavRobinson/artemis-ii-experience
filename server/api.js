@@ -263,6 +263,9 @@ function sanitizeAssistantText(value) {
   return value
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .replace(/^<think>[\s\S]*$/i, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/^#+\s*/gm, "")
     .trim();
 }
 
@@ -344,6 +347,8 @@ function buildExplanationPrompts({ question, currentPhase, focusedPhase, latestU
     "Use the provided mission context and latest NASA updates.",
     "Be accurate, avoid making up telemetry or events, and say clearly when official data was not provided.",
     "Keep answers concise, vivid, and plain-language by default.",
+    "Default to 2 to 4 short sentences unless the user clearly asks for more detail.",
+    "Do not use markdown, bullet lists, headings, bold markers, or asterisks in the answer.",
     "If the user asks about jargon, define it simply.",
     "Do not present yourself as NASA or an official source.",
   ].join(" ");

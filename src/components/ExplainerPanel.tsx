@@ -99,12 +99,16 @@ export function ExplainerPanel({
       ]);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown AI request error.";
+      const friendlyMessage = message.toLowerCase().includes("timed out")
+        ? "The AI explainer took too long to answer. Try a shorter question."
+        : `The AI explainer is unavailable right now: ${message}`;
+
       setMessages((current) => [
         ...current,
         {
           id: `assistant-error-${crypto.randomUUID()}`,
           role: "assistant",
-          content: `The AI explainer is unavailable right now: ${message}`,
+          content: friendlyMessage,
         },
       ]);
     } finally {
@@ -186,7 +190,7 @@ export function ExplainerPanel({
                 transition={{ duration: 0.2 }}
                 className="max-w-[92%] rounded-2xl border border-cyan-300/[0.12] bg-cyan-300/[0.08] px-4 py-3 text-sm text-slate-100"
               >
-                The AI explainer is drafting an explanation...
+                Drafting a short explanation...
               </motion.div>
             )}
           </AnimatePresence>
