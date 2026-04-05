@@ -75,20 +75,30 @@ export function ExplainerPanel({
 
   useEffect(() => {
     setMessages((current) => {
-      const missionUpdateId = `phase-${currentPhase.id}-${latestUpdate?.publishedAt ?? "none"}`;
-
-      if (current.some((message) => message.id === missionUpdateId)) {
-        return current;
-      }
-
+      const missionUpdateId = `phase-${currentPhase.id}`;
       const updateLine = latestUpdate ? ` Latest NASA post: ${latestUpdate.title}.` : "";
+      const missionUpdateContent = `Mission update: ${buildPhaseRecap(currentPhase)}${updateLine}`;
+      const existingIndex = current.findIndex((message) => message.id === missionUpdateId);
+
+      if (existingIndex >= 0) {
+        if (current[existingIndex].content === missionUpdateContent) {
+          return current;
+        }
+
+        const next = [...current];
+        next[existingIndex] = {
+          ...next[existingIndex],
+          content: missionUpdateContent,
+        };
+        return next;
+      }
 
       return [
         ...current,
         {
           id: missionUpdateId,
           role: "assistant",
-          content: `Mission update: ${buildPhaseRecap(currentPhase)}${updateLine}`,
+          content: missionUpdateContent,
         },
       ];
     });
